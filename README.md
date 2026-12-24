@@ -26,7 +26,7 @@
 <!--  skill badge 技能徽章 -->
 <div align="center">
 
-![Most Used Languages](https://github-readme-stats.vercel.app/api/top-langs/?username=yigeyouzia&theme=dark&layout=compact&hide=css,html)
+![Most Used Languages](https://github-readme-stats.vercel.app/api/top-langs/?username=yigeyouzia&theme=dark&layout=compact&hide=css,html,jupyter%20notebook)
 
 <!-- 推荐 -->
 
@@ -92,7 +92,7 @@
 
 <!-- GitHub 数据统计 pr次数-->
 
-<img align="" height="137px" src="https://github-readme-stats.vercel.app/api/top-langs/?username=yigeyouzia&hide_title=true&hide_border=true&layout=compact&bg_color=0,73FA79,73FDFF,D783FF&theme=graywhite&locale=cn&hide=html,css" /><br><br>
+<img align="" height="137px" src="https://github-readme-stats.vercel.app/api/top-langs/?username=yigeyouzia&hide_title=true&hide_border=true&layout=compact&bg_color=0,73FA79,73FDFF,D783FF&theme=graywhite&locale=cn&hide=html,css,jupyter%20notebook" /><br><br>
 
 <!-- Wakatime Graph-->
 <table>
