@@ -1,0 +1,107 @@
+name: Update open source contributions
+
+on:
+  schedule:
+    - cron: '17 0 * * *'  # 08:17 Asia/Shanghai
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths: ['.github/workflows/contributions.yml']
+
+permissions:
+  contents: write
+
+concurrency: profile-contributions
+
+jobs:
+  update:
+    if: github.repository == 'yigeyouzia/yigeyouzia' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Refresh the PR table
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          const repo = process.env.GITHUB_REPOSITORY;
+          const owner = repo.split('/')[0];
+          const start = '<!-- contributions:start -->';
+          const end = '<!-- contributions:end -->';
+          const excluded = new Set(['cai-testbooks/llm-course', 'lyxhnu/langchain-miniopenclaw']);
+
+          async function api(path, body) {
+            const res = await fetch('https://api.github.com' + path, {
+              method: body ? 'PUT' : 'GET',
+              headers: {
+                Accept: 'application/vnd.github+json',
+                Authorization: 'Bearer ' + process.env.GH_TOKEN,
+                'Content-Type': 'application/json',
+                'User-Agent': 'profile-contributions'
+              },
+              body: body && JSON.stringify(body),
+              signal: AbortSignal.timeout(30000)
+            });
+            if (!res.ok) throw new Error(path.split('?')[0] + ' returned ' + res.status);
+            return res.json();
+          }
+
+          // Keep external PR titles as plain text inside Markdown table links.
+          function escapeTitle(title) {
+            return title.replace(/\s+/g, ' ').trim()
+              .replace(/[^\p{L}\p{M}\p{N} ]/gu, ch => '&#' + ch.codePointAt(0) + ';');
+          }
+
+          async function contributions() {
+            const rows = [];
+            const q = 'is:pr is:public author:' + owner + ' -user:' + owner +
+              [...excluded].map(name => ' -repo:' + name).join('');
+            for (let page = 1; page <= 10; page++) {
+              const params = new URLSearchParams({q, sort: 'created', order: 'desc', per_page: 100, page});
+              const data = await api('/search/issues?' + params);
+              if (data.incomplete_results) throw new Error('Incomplete PR search; README left unchanged');
+              for (const pr of data.items) {
+                const match = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)$/.exec(pr.html_url);
+                if (!match || !pr.pull_request) continue;
+                const [, user, name, number] = match;
+                const project = user + '/' + name;
+                if (user.toLowerCase() === owner.toLowerCase() || excluded.has(project.toLowerCase())) continue;
+                const merged = !!pr.pull_request.merged_at;
+                if (!merged && pr.state !== 'open') continue;
+                const link = '[' + (project === 'sidhvik17/flashkv' ? 'FlashKV' : name) + '](https://github.com/' + project + ')';
+                const title = '[#' + number + ' · ' + escapeTitle(pr.title) + '](' + pr.html_url + ')';
+                rows.push('| ' + link + ' | ' + title + ' | ' + (merged ? '🟣 Merged' : '🟢 Open') + ' |');
+                if (rows.length === 5) return rows;
+              }
+              if (data.items.length < 100 || page * 100 >= data.total_count) break;
+            }
+            return rows;
+          }
+
+          const path = '/repos/' + repo + '/contents/README.md';
+          const file = await api(path);
+          const original = Buffer.from(file.content, 'base64').toString('utf8');
+          const before = original.split(start);
+          const after = original.split(end);
+          if (before.length !== 2 || after.length !== 2 || !before[1].includes(end)) {
+            throw new Error('Missing or duplicated contribution markers');
+          }
+          const rows = await contributions();
+          const section = rows.length ? [
+            '### Open Source Contributions', '',
+            '| Project | Pull request | Status |',
+            '| --- | --- | --- |', ...rows
+          ].join('\n') + '\n' : '';
+          const updated = before[0] + start + '\n' + section + end + after[1];
+          if (updated === original) {
+            console.log('Contributions unchanged.');
+          } else {
+            await api(path, {
+              message: 'Refresh open source contributions',
+              content: Buffer.from(updated).toString('base64'),
+              sha: file.sha
+            });
+            console.log('Updated ' + rows.length + ' contributions.');
+          }
+          NODE

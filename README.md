@@ -8,3 +8,11 @@
 [Blog](https://yigeyouzia.github.io/) · [Repositories](https://github.com/yigeyouzia?tab=repositories)
 
 ![Most Used Languages](https://github-readme-stats.vercel.app/api/top-langs/?username=yigeyouzia&theme=dark&layout=compact&hide=css,html,jupyter%20notebook)
+
+<!-- contributions:start -->
+### Open Source Contributions
+
+| Project | Pull request | Status |
+| --- | --- | --- |
+| [FlashKV](https://github.com/sidhvik17/flashkv) | [#54 · Release the directory lock and close resources after a failed flush](https://github.com/sidhvik17/flashkv/pull/54) | 🟢 Open |
+<!-- contributions:end -->
