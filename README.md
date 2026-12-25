@@ -16,6 +16,7 @@
 
 | Project | Pull request | Status |
 | --- | --- | --- |
+| [AgentScope Java](https://github.com/agentscope-ai/agentscope-java) | [#5185 · fix&#40;state&#41;&#58; avoid empty sessions on list serialization failure](https://github.com/agentscope-ai/agentscope-java/pull/5185) | 🟢 Open |
 | [FlashKV](https://github.com/sidhvik17/flashkv) | [#54 · Release the directory lock and close resources after a failed flush](https://github.com/sidhvik17/flashkv/pull/54) | 🟣 Merged |
 
 #### Issues
