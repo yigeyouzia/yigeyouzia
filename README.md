@@ -14,5 +14,5 @@
 
 | Project | Pull request | Status |
 | --- | --- | --- |
-| [FlashKV](https://github.com/sidhvik17/flashkv) | [#54 · Release the directory lock and close resources after a failed flush](https://github.com/sidhvik17/flashkv/pull/54) | 🟢 Open |
+| [FlashKV](https://github.com/sidhvik17/flashkv) | [#54 · Release the directory lock and close resources after a failed flush](https://github.com/sidhvik17/flashkv/pull/54) | 🟣 Merged |
 <!-- contributions:end -->
