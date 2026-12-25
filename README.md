@@ -12,7 +12,15 @@
 <!-- contributions:start -->
 ### Open Source Contributions
 
+#### Pull Requests
+
 | Project | Pull request | Status |
 | --- | --- | --- |
 | [FlashKV](https://github.com/sidhvik17/flashkv) | [#54 · Release the directory lock and close resources after a failed flush](https://github.com/sidhvik17/flashkv/pull/54) | 🟣 Merged |
+
+#### Issues
+
+| Project | Issue | Status |
+| --- | --- | --- |
+| [AgentScope Java](https://github.com/agentscope-ai/agentscope-java) | [#5181 · &#91;Bug&#93;&#58; JsonFileAgentStateStore lists a session after its first list save fails](https://github.com/agentscope-ai/agentscope-java/issues/5181) | 🟢 Open |
 <!-- contributions:end -->

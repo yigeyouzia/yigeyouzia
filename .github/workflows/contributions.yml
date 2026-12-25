@@ -2,7 +2,7 @@ name: Update open source contributions
 
 on:
   schedule:
-    - cron: '17 0 * * *'  # 08:17 Asia/Shanghai
+    - cron: '17 */4 * * *'  # Every 4 hours at :17 (Asia/Shanghai)
   workflow_dispatch:
   push:
     branches: [master]
@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Refresh the PR table
+      - name: Refresh PR and issue tables
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -47,36 +47,60 @@ jobs:
             return res.json();
           }
 
-          // Keep external PR titles as plain text inside Markdown table links.
+          // Keep external titles as plain text inside Markdown table links.
           function escapeTitle(title) {
             return title.replace(/\s+/g, ' ').trim()
               .replace(/[^\p{L}\p{M}\p{N} ]/gu, ch => '&#' + ch.codePointAt(0) + ';');
           }
 
-          async function contributions() {
+          const projectNames = new Map([
+            ['sidhvik17/flashkv', 'FlashKV'],
+            ['agentscope-ai/agentscope-java', 'AgentScope Java']
+          ]);
+
+          async function contributions(kind, limit) {
             const rows = [];
-            const q = 'is:pr is:public author:' + owner + ' -user:' + owner +
+            const isPR = kind === 'pr';
+            const q = 'is:' + kind + ' is:public author:' + owner + ' -user:' + owner +
               [...excluded].map(name => ' -repo:' + name).join('');
             for (let page = 1; page <= 10; page++) {
               const params = new URLSearchParams({q, sort: 'created', order: 'desc', per_page: 100, page});
               const data = await api('/search/issues?' + params);
-              if (data.incomplete_results) throw new Error('Incomplete PR search; README left unchanged');
-              for (const pr of data.items) {
-                const match = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)$/.exec(pr.html_url);
-                if (!match || !pr.pull_request) continue;
-                const [, user, name, number] = match;
+              if (data.incomplete_results) throw new Error('Incomplete ' + kind + ' search; README left unchanged');
+              for (const item of data.items) {
+                if (item.user.login.toLowerCase() !== owner.toLowerCase()) continue;
+                const match = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/(pull|issues)\/(\d+)$/.exec(item.html_url);
+                if (!match || Boolean(item.pull_request) !== isPR) continue;
+                const [, user, name, type, number] = match;
+                if (type !== (isPR ? 'pull' : 'issues')) continue;
                 const project = user + '/' + name;
-                if (user.toLowerCase() === owner.toLowerCase() || excluded.has(project.toLowerCase())) continue;
-                const merged = !!pr.pull_request.merged_at;
-                if (!merged && pr.state !== 'open') continue;
-                const link = '[' + (project === 'sidhvik17/flashkv' ? 'FlashKV' : name) + '](https://github.com/' + project + ')';
-                const title = '[#' + number + ' · ' + escapeTitle(pr.title) + '](' + pr.html_url + ')';
-                rows.push('| ' + link + ' | ' + title + ' | ' + (merged ? '🟣 Merged' : '🟢 Open') + ' |');
-                if (rows.length === 5) return rows;
+                const key = project.toLowerCase();
+                if (user.toLowerCase() === owner.toLowerCase() || excluded.has(key)) continue;
+
+                let status = '🟢 Open';
+                if (item.pull_request?.merged_at) status = '🟣 Merged';
+                else if (item.state === 'closed') {
+                  if (isPR) continue;
+                  status = '🟣 Closed';
+                }
+
+                const link = '[' + (projectNames.get(key) ?? name) + '](https://github.com/' + project + ')';
+                const title = '[#' + number + ' · ' + escapeTitle(item.title) + '](' + item.html_url + ')';
+                rows.push('| ' + link + ' | ' + title + ' | ' + status + ' |');
+                if (rows.length === limit) return rows;
               }
               if (data.items.length < 100 || page * 100 >= data.total_count) break;
             }
             return rows;
+          }
+
+          function table(heading, column, rows) {
+            if (!rows.length) return '';
+            return [
+              '#### ' + heading, '',
+              '| Project | ' + column + ' | Status |',
+              '| --- | --- | --- |', ...rows
+            ].join('\n');
           }
 
           const path = '/repos/' + repo + '/contents/README.md';
@@ -87,12 +111,15 @@ jobs:
           if (before.length !== 2 || after.length !== 2 || !before[1].includes(end)) {
             throw new Error('Missing or duplicated contribution markers');
           }
-          const rows = await contributions();
-          const section = rows.length ? [
-            '### Open Source Contributions', '',
-            '| Project | Pull request | Status |',
-            '| --- | --- | --- |', ...rows
-          ].join('\n') + '\n' : '';
+          const prs = await contributions('pr', 5);
+          const issues = await contributions('issue', 3);
+          const tables = [
+            table('Pull Requests', 'Pull request', prs),
+            table('Issues', 'Issue', issues)
+          ].filter(Boolean);
+          const section = tables.length
+            ? '### Open Source Contributions\n\n' + tables.join('\n\n') + '\n'
+            : '';
           const updated = before[0] + start + '\n' + section + end + after[1];
           if (updated === original) {
             console.log('Contributions unchanged.');
@@ -102,6 +129,6 @@ jobs:
               content: Buffer.from(updated).toString('base64'),
               sha: file.sha
             });
-            console.log('Updated ' + rows.length + ' contributions.');
+            console.log('Updated ' + prs.length + ' PRs and ' + issues.length + ' issues.');
           }
           NODE
